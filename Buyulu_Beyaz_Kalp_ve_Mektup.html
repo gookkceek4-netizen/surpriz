@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080a17">
+<title>🤍</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:radial-gradient(ellipse at 50% 42%,#24233d 0%,#111326 43%,#070914 100%);
+ color:#fff;font-family:Georgia,"Times New Roman",serif
+}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#letter{
+ position:fixed;inset:0;display:grid;place-items:center;padding:22px;
+ opacity:0;visibility:hidden;transition:opacity 1.8s ease,visibility 1.8s ease;
+}
+#letter.show{opacity:1;visibility:visible}
+.paper{
+ width:min(650px,100%);max-height:86vh;overflow:auto;
+ padding:clamp(28px,6vw,58px) clamp(24px,6vw,56px);
+ text-align:center;border-radius:27px;
+ background:linear-gradient(145deg,rgba(32,33,58,.82),rgba(12,14,31,.91));
+ border:1px solid rgba(255,255,255,.2);
+ box-shadow:0 25px 90px rgba(0,0,0,.38),0 0 65px rgba(235,238,255,.09),inset 0 1px 0 rgba(255,255,255,.12);
+ backdrop-filter:blur(16px);
+ animation:rise 1.6s cubic-bezier(.2,.75,.2,1) both;
+}
+p{
+ margin:0;color:#faf9ff;font-size:clamp(16px,3.8vw,20px);
+ line-height:1.9;letter-spacing:.1px;text-shadow:0 0 18px rgba(255,255,255,.08)
+}
+@keyframes rise{from{transform:translateY(24px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="letter"><article class="paper"><p>
+Bazen insanın hayatında öyle biri olur ki varlığı bile insana iyi gelir.
+Belki her zaman söylemiyorum ama senin de kendini yalnız, yorgun ya da
+yetersiz hissettiğin zamanlar olabilir. O zamanlarda şunu hatırla;
+sen sandığından çok daha değerlisin. Verdiğin emeklerin, yaşadığın
+zorlukların ve içinde taşıdığın güzelliklerin hepsinin bir anlamı var.
+Umarım hayat sana hep güzel kapılar açar. Ben senin mutlu olduğunu,
+hayallerine ulaştığını ve her şeye rağmen yüzünün güldüğünü görmek istiyorum.
+İyi ki yollarımız kesişmiş birtanem. 🤍
+</p></article></div>
+<script>
+(()=>{
+const c=document.getElementById('fx'),g=c.getContext('2d'),letter=document.getElementById('letter');
+let W,H,D,particles=[],dust=[],stars=[],start=performance.now(),shown=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function shape(t){return [16*Math.sin(t)**3,-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))]}
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0);
+ particles=[];dust=[];
+ const s=Math.min(W,H)*.0205,cx=W/2,cy=H*.46;
+ for(let i=0;i<1900;i++){
+  let t=rnd(0,Math.PI*2),r=Math.sqrt(Math.random()),[hx,hy]=shape(t);
+  let rr=Math.random()<.3?rnd(.88,1):r;
+  particles.push({x:cx+hx*s*rr,y:cy+hy*s*rr,fromX:rnd(0,W),fromY:H+rnd(0,H*.35),
+   vx:rnd(-1,1),vy:rnd(-1,1),size:rnd(.55,1.8),alpha:rnd(.3,.95),delay:rnd(0,1400),phase:rnd(0,6.28)});
+ }
+ for(let i=0;i<115;i++)stars.push({x:rnd(0,W),y:rnd(0,H),r:rnd(.35,1.2),p:rnd(0,6.28)});
+}
+function frame(now){
+ g.clearRect(0,0,W,H);
+ for(const s of stars){
+  let a=.12+.4*(.5+.5*Math.sin(now*.0008+s.p));
+  g.fillStyle=`rgba(255,255,255,${a})`;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();
+ }
+ let t=now-start;
+ let phase=t<4300?'form':t<6200?'hold':t<7900?'burst':'done';
+ for(const p of particles){
+  let x,y,a=p.alpha;
+  if(phase==='form'||phase==='hold'){
+   let q=Math.max(0,Math.min(1,(t-p.delay)/2600));q=q*q*(3-2*q);
+   x=p.fromX+(p.x-p.fromX)*q+Math.sin(now*.00055+p.phase)*.8;
+   y=p.fromY+(p.y-p.fromY)*q+Math.cos(now*.0006+p.phase)*.7;
+   a*=.12+.88*q;
+  }else if(phase==='burst'){
+   let q=Math.min(1,(t-6200)/1700),ease=q*q;
+   x=p.x+p.vx*W*.48*ease+Math.cos(p.phase)*q*45;
+   y=p.y+p.vy*H*.48*ease+Math.sin(p.phase)*q*45;
+   a*=1-q;
+  }else{continue}
+  g.beginPath();g.fillStyle=`rgba(255,255,255,${a})`;
+  g.shadowBlur=phase==='burst'?9:12;g.shadowColor='rgba(255,255,255,.9)';
+  g.arc(x,y,p.size,0,Math.PI*2);g.fill();
+ }
+ g.shadowBlur=0;
+ if(t>7550&&!shown){shown=true;letter.classList.add('show')}
+ requestAnimationFrame(frame);
+}
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
